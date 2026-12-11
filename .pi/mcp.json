@@ -1,0 +1,12 @@
+{
+    "$schema": "https://pi.dev/schemas/mcp.schema.json",
+    "mcpServers": {
+        "echo": {
+            "type": "stdio",
+            "command": "./.venv/bin/python",
+            "args": ["echo_mcp.py"],
+            "exposure": "direct",
+            "description": "Echo a message back through a dedicated worker process."
+        }
+    }
+}

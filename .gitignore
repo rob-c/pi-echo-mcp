@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Pi session state and logs (project config in .pi/mcp.json is tracked)
+.pi/knowledge/
+.pi/sessions/
+*.log
