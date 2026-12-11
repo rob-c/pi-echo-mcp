@@ -2,24 +2,17 @@
 
 A minimal, end-to-end verified demo of a **Pi skill driving a real MCP server over
 stdio**, which in turn shells out to a worker process. No web server, no listening
-port, no network. Every hop is JSON on stdin/stdout.
+port, no network on the demo path. Every hop is JSON on stdin/stdout.
 
 This is a reference shape, not an application. The point is the wiring: a model
 instruction, an MCP server entry, a server module, and a worker that touches an
 actual binary. Swap the last hop and you have something useful.
 
-```text
-Pi / LLM (echo skill)
-    | MCP JSON-RPC over stdin/stdout
-    v
-echo_mcp.py (FastMCP, transport=stdio)
-    | JSON request and response over stdin/stdout
-    v
-echo_agent.py (dedicated worker, one process per call)
-    | subprocess.run, no shell
-    v
-/bin/echo
-```
+![Where the tool runs is a configuration detail: one Pi session calls mcp__echo__echo over MCP/JSON-RPC, and the same call reaches either a stdio server Pi spawns locally (echo_mcp.py to echo_agent.py to /bin/echo) or a streamable HTTP endpoint on someone else's machine with its own backend. Only the .pi/mcp.json entry differs.](docs/mcp-overview.svg)
+
+*This repo uses the teal lane. The blue lane is the same tool reached over the
+network — same skill, same tool name, same argument, same JSON result. MCP is a wire
+format, so the server does not have to live on the machine doing the calling.*
 
 ## The four layers
 
@@ -32,6 +25,31 @@ echo_agent.py (dedicated worker, one process per call)
 
 The skill is a model instruction, not a permission boundary. Pi's other tools stay
 available unless separately restricted.
+
+## The same tool, on someone else's machine
+
+The demo runs `stdio` because it needs no infrastructure: Pi spawns the server, the
+server is a child process, and it dies with the session. Nothing about the skill or
+the tool call depends on that. A server reachable over the network speaks the same
+protocol, and the config entry is the only edit:
+
+```json
+{
+    "mcpServers": {
+        "echo-http": {
+            "type": "http",
+            "url": "https://mcp.example.com/mcp",
+            "headers": { "Authorization": "Bearer ${ECHO_TOKEN}" },
+            "exposure": "direct"
+        }
+    }
+}
+```
+
+`${ECHO_TOKEN}` is read from the environment, so no secret belongs in the file. This
+entry parses and validates — pointed at an unreachable host, `pi mcp list` reports
+`failed / fetch failed` rather than a configuration error. What is missing is a
+server at that URL, not a different integration.
 
 ## Requirements
 

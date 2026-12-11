@@ -9,6 +9,12 @@ This repo has no application code of its own. It is a wiring example proving tha
 Pi skill can drive a real MCP server, which in turn shells out to a worker process.
 Nothing listens on a port — every hop is stdio.
 
+That is a packaging choice, not a property of MCP. `docs/mcp-overview.svg` draws the
+same tool call landing in two places: the stdio child process used here, and a
+streamable HTTP endpoint elsewhere. The skill, the tool name, and the payload are
+identical in both; only the `mcp.json` entry differs, and the demo could move to the
+second arrangement without touching a line of Python.
+
 ```mermaid
 flowchart TD
     A[".pi/skills/echo/SKILL.md<br/>model instruction only"] -->|"calls tool mcp__echo__echo"| B["echo_mcp.py<br/>FastMCP, transport=stdio"]
@@ -27,6 +33,10 @@ flowchart TD
 - **`exposure: direct` is a deliberate choice.** The tool is declared to the model
   like a built-in, because there is exactly one tool. A larger server should use
   `codemode` (the default) or `deferred` so its tools do not flood the prompt.
+- **Transport is configuration, not architecture.** stdio buys zero infrastructure
+  and dies with the session; HTTP buys reach at the cost of a deployment, a TLS
+  endpoint, and auth. Neither changes what the model sees, so pick per environment
+  and do not let the choice leak into the server module.
 - **The server is an adapter, not a brain.** `echo_mcp.py` holds no logic beyond
   validation and transport. Anything real belongs in the worker.
 - **The worker is independently runnable.** `echo_agent.py` takes JSON on stdin and
